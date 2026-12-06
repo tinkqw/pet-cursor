@@ -161,7 +161,10 @@ enum SkinMaker {
                     x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y)
                 }
             }
-            if x1 < 0 { throw Failure(msg: "第 \(cell + 1) 格是空的：总图要 4 列 5 行、每格一只，宠物之间留够空白。请重新出图。") }
+            if x1 < 0 {
+                throw Failure(msg: L("第 \(cell + 1) 格是空的：总图要 4 列 5 行、每格一只，宠物之间留够空白。请重新出图。",
+                                     "Cell \(cell + 1) is empty. The pose sheet needs 4 columns × 5 rows, one pet per cell, with clear space between them. Please generate it again."))
+            }
             let md = dilate(m, w, h, 2)
             let cx0 = max(0, x0 - 2), cy0 = max(0, y0 - 2), cx1 = min(w, x1 + 3), cy1 = min(h, y1 + 3)
             let cw = cx1 - cx0, ch = cy1 - cy0
@@ -531,7 +534,7 @@ enum SkinMaker {
 
     static func render(sheet path: URL) throws -> Result {
         guard let src = CGImageSourceCreateWithURL(path as CFURL, nil),
-              let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { throw Failure(msg: "图片打不开：\(path.lastPathComponent)") }
+              let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { throw Failure(msg: L("图片打不开：", "Couldn't open the image: ") + path.lastPathComponent) }
         let pets = try split(removeBg(img))
         let hs = pets.prefix(16).map { CGFloat($0.height) }.sorted()
         let sc = petH / ((hs[7] + hs[8]) / 2)                   // 16 个姿势高度的中位数缩放到 petH
@@ -598,7 +601,7 @@ enum SkinMaker {
 
     // MARK: 出图提示词（菜单「复制出图提示词」）
     static let prompt = """
-    A character sprite sheet of ONE cute chibi [在这里写你的宠物：品种、毛色、特征，如 grey-and-white British Shorthair cat with round face and yellow eyes, matching the attached photo], drawn 20 times in a strict grid of 4 columns x 5 rows. Every cell shows the exact same character (same markings, same proportions, same colors) in a different pose. Style: kawaii sticker, big head, big shiny eyes, small body, thick dark brown outline (#3A2014) around the whole figure, flat colors, soft pink blush, no gradients, no shadows, no ground. Background: one flat solid pure green #00FF00 everywhere (if the pet has any green on it, use pure magenta #FF00FF instead), no texture, no grid lines, no borders. Each figure is centered in its cell, fully inside it, with wide empty space between figures; figures never touch or overlap. No text, no letters, no numbers, no arrows, no symbols, no props.
+    A character sprite sheet of ONE cute chibi [\(L("在这里写你的宠物：品种、毛色、特征，如", "describe your pet here: breed, coat color, features, e.g.")) grey-and-white British Shorthair cat with round face and yellow eyes, matching the attached photo], drawn 20 times in a strict grid of 4 columns x 5 rows. Every cell shows the exact same character (same markings, same proportions, same colors) in a different pose. Style: kawaii sticker, big head, big shiny eyes, small body, thick dark brown outline (#3A2014) around the whole figure, flat colors, soft pink blush, no gradients, no shadows, no ground. Background: one flat solid pure green #00FF00 everywhere (if the pet has any green on it, use pure magenta #FF00FF instead), no texture, no grid lines, no borders. Each figure is centered in its cell, fully inside it, with wide empty space between figures; figures never touch or overlap. No text, no letters, no numbers, no arrows, no symbols, no props.
     Anatomy: in every cell the pet has exactly TWO front legs and TWO hind legs, never an extra paw, arm or leg.
     Rows 1-4 (16 poses): the pet sits facing forward with both front paws resting on the ground in front of her; she never raises a paw in these 16; vary only the face and head mood:
     1 happy smile, 2 calm focused, 3 excited sparkling eyes, 4 pouty grumpy, 5 waiting with a sweat drop, 6 confident cheerful smile ready to go, 7 leaning to one side, 8 sitting up tall, 9 head tilted left, 10 head tilted right, 11 confused, 12 one eye closed aiming, 13 winking, 14 cheerful open mouth, 15 tense gritting teeth, 16 curious wide eyes.

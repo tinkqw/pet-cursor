@@ -1,47 +1,49 @@
-# 宠物指针 Pet Cursor
+# Pet Cursor
 
-把 Mac 的鼠标指针换成一只宠物：点链接、打字、拖动、加载中各有不同的表情和动作。鼠标停 5 秒，宠物会跳舞，再过一会儿睡着，一动鼠标就醒。
+English | [简体中文](README.zh-CN.md)
 
-内置橘猫、奶牛猫、边牧、阿比（比格）四只，也能用一张 AI 生成的姿势图换成你自家的宠物。
+Turn your Mac's mouse pointer into a pet. It has a different face for links, text, dragging and loading. Leave the mouse alone for 5 seconds and the pet starts dancing, then dozes off. It wakes up the moment you move.
 
-![四只宠物的 16 种指针状态](docs/overview.png)
+Four pets are built in: an orange cat, a tuxedo cat, a border collie and a beagle. You can also add your own pet from a single AI-generated pose sheet.
 
-- macOS 13 及以上，Intel 和 Apple 芯片都能用
-- 只在菜单栏出现，不需要任何系统权限，不联网，不收集数据
-- 换的是系统登记的指针。网页或 App 自己画的指针不会变成宠物，比如 Chrome 里网页的表格十字、飞书文档表格里选格子的右上箭头
+![Four pets, each in 16 pointer states](docs/overview-en.png)
 
-## 下载安装
+- macOS 13 or later, Intel and Apple silicon
+- Lives in the menu bar. No system permissions, no network access, no data collection
+- It replaces the pointers registered with macOS. Pointers that a web page or an app draws itself stay as they are, such as the cell crosshair in a web spreadsheet in Chrome
 
-1. 到 [Releases](../../releases/latest) 下载 `PetCursor-Mac.zip`，解压后把「宠物指针.app」拖进「应用程序」
-2. 双击打开。App 没有苹果开发者签名，系统会拦一下：先关掉提示，再到「系统设置 → 隐私与安全性」最下面点「仍要打开」
-3. 指针马上换好，菜单栏多出一个宠物小图标，切换宠物、开关跳舞、开机自启都在这里
+## Install
 
-详细步骤、卸载和常见问题见 [安装说明](app/安装说明.txt)。
+1. Download `PetCursor-Mac.zip` from [Releases](../../releases/latest), unzip it and drag Pet Cursor into Applications
+2. Double-click to open it. The app isn't signed with an Apple Developer ID, so macOS blocks it the first time. Close the warning, then go to System Settings → Privacy & Security, scroll to the bottom and click Open Anyway
+3. Your pointer changes right away and a small pet icon appears in the menu bar. Switching pets, turning dancing on or off and launching at login are all in that menu
 
-## 换成你自己的宠物
+Full steps, uninstalling and FAQ are in the [install guide](app/INSTALL.txt).
 
-1. 菜单栏图标 →「切换宠物」→「复制出图提示词」，在 ChatGPT、豆包或 Gemini 里上传宠物照片、粘贴提示词，生成一张 4 列 5 行的姿势图
-2. 回到菜单「切换宠物」→「添加宠物…」，选这张图、起个名字，几秒后就换上了
+## Use your own pet
 
-自定义宠物的指针符号由 App 统一绘制，点击点固定，换什么动物都对得准；链接、张开爪、抓紧爪使用独立的爪子图，不要求 AI 画举爪姿势。内置宠物保留经典造型。
+1. Menu bar icon → Switch Pet → Copy Image Prompt. In ChatGPT or Gemini, upload a photo of your pet, paste the prompt and generate a pose sheet with 4 columns and 5 rows
+2. Back in the menu, choose Switch Pet → Add Pet…, pick that image and give it a name. A few seconds later it's your pointer
 
-## 从源码编译
+For custom pets the app draws the pointer symbols itself, so the click point is always exact whatever animal you use. The link, open hand and closed hand pointers use separate paw artwork, so the AI never has to draw a raised paw. The built-in pets keep their original poses.
 
-需要 Xcode Command Line Tools（`xcode-select --install`）和带 Pillow 的 python3（只用来生成 App 图标）。
+## Build from source
+
+You need Xcode Command Line Tools (`xcode-select --install`) and python3 with Pillow, which is only used to generate the app icon.
 
 ```bash
 bash app/build_app.sh
 ```
 
-产物在 `dist/`：`宠物指针.app` 和打包好的 `PetCursor-Mac.zip`。`skins/` 下的每个宠物文件夹都会内置进 App。
+The output goes to `dist/`: the app and a packaged `PetCursor-Mac.zip`. Every pet folder under `skins/` is bundled into the app.
 
-## 目录
+## What's in the repo
 
-| 路径 | 内容 |
+| Path | Contents |
 |---|---|
-| `app/` | App 源码（Swift）、编译脚本、安装说明 |
-| `skins/` | 内置宠物，一个文件夹一只 |
-| `tools/` | 早期用的 Python 换皮脚本，新宠物用 App 菜单即可 |
+| `app/` | App source (Swift), build script, install guide |
+| `skins/` | Built-in pets, one folder each |
+| `tools/` | Early Python scripts for making skins. For new pets, use the app menu instead |
 
 ## License
 
