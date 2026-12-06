@@ -15,7 +15,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Skins"
 
 # 1. 两种芯片各编一份再合并
 for arch in arm64 x86_64; do
-  swiftc -O -target "$arch-apple-macos13.0" "$HERE/main.swift" "$HERE/SkinMaker.swift" -o "$TMP/app-$arch"
+  swiftc -O -target "$arch-apple-macos13.0" "$HERE/main.swift" "$HERE/SkinMaker.swift" "$HERE/L10n.swift" -o "$TMP/app-$arch"
 done
 lipo -create "$TMP/app-arm64" "$TMP/app-x86_64" -output "$APP/Contents/MacOS/OrangeCatCursor"
 
@@ -45,6 +45,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>LSHasLocalizedDisplayName</key><true/>
   <key>CFBundleExecutable</key><string>OrangeCatCursor</string>
   <key>CFBundleIdentifier</key><string>local.petcursor</string>
   <key>CFBundleName</key><string>宠物指针</string>
@@ -59,6 +61,12 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </dict></plist>
 PLIST
 
+# 3b. 两种界面语言：中文系统（简体、繁体都算）显示「宠物指针」，其他语言显示「Pet Cursor」。App 文件名不变，访达和系统设置里按系统语言显示
+for pair in "zh-Hans:宠物指针" "zh-Hant:宠物指针" "en:Pet Cursor"; do
+  lproj="$APP/Contents/Resources/${pair%%:*}.lproj"; mkdir -p "$lproj"
+  printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "${pair#*:}" "${pair#*:}" > "$lproj/InfoPlist.strings"
+done
+
 # 4. 本地临时签名（Apple 芯片上没有签名的程序不能运行；这不是开发者签名）
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"
@@ -67,6 +75,7 @@ codesign --verify --deep --strict "$APP"
 PKG="$TMP/pkg/宠物指针"; mkdir -p "$PKG"
 ditto "$APP" "$PKG/宠物指针.app"
 cp "$HERE/安装说明.txt" "$PKG/安装说明.txt"
+cp "$HERE/INSTALL.txt" "$PKG/INSTALL.txt"
 rm -f "$OUT/PetCursor-Mac.zip"
 (cd "$TMP/pkg" && ditto -c -k --norsrc --keepParent "宠物指针" "$OUT/PetCursor-Mac.zip")
 echo "内置宠物：$(ls "$APP/Contents/Resources/Skins" | tr '\n' ' ')"

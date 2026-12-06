@@ -1,0 +1,87 @@
+Pet Cursor for Mac: Install Guide
+=================================
+
+Pet Cursor turns your Mac's mouse pointer into a pet, with a different face
+for links, text, dragging and loading. Leave the mouse alone for 5 seconds and
+the pet starts dancing, then dozes off. It wakes up the moment you move.
+
+Requires macOS 13 or later. Works on Intel and Apple silicon.
+No system permissions, no network access, no data collection.
+
+
+1. Install it yourself (about a minute)
+---------------------------------------
+
+1. Double-click the zip to unpack it, then drag Pet Cursor into your
+   Applications folder.
+2. Double-click the app. It isn't signed with an Apple Developer ID, so macOS
+   warns that it can't verify the developer or check the app for malware.
+   Click Done (or Cancel) to close the warning.
+3. Open System Settings > Privacy & Security, scroll to the bottom, find the
+   line saying Pet Cursor was blocked, click Open Anyway and confirm with your
+   password.
+4. Your pointer changes right away, and a small pet icon appears in the menu
+   bar at the top right of the screen.
+
+From the menu bar icon you can:
+- Restore System Pointer / Use Pet Pointer: switch back and forth any time
+- Switch Pet: Orange Cat, Tuxedo Cat, Border Collie and Beagle are built in.
+  You can also add your own pet (see section 2)
+- Dance When Idle: tick to turn it on, untick to turn it off
+- Launch at Login: tick to have your pet pointer back after every restart
+- Quit: your pointer stays as it is after quitting. To go back to the system
+  pointer, choose Restore System Pointer first, then quit
+
+
+2. Use your own pet
+-------------------
+
+1. Menu bar icon > Switch Pet > Copy Image Prompt, then follow the steps in
+   the dialog: in ChatGPT or Gemini, upload a photo of your pet, paste the
+   prompt, generate a pose sheet (4 columns x 5 rows) and save it.
+2. Back in the menu, choose Switch Pet > Add Pet..., pick that image and give
+   it a name. A few seconds later it's your pointer.
+3. To share your pet with someone: choose Open Pets Folder, zip the folder for
+   that pet and send it over. They choose Add Pet... and pick the folder.
+
+
+3. Let an AI assistant install it
+---------------------------------
+
+Give this guide and the path to the zip to your AI assistant (Claude Code or
+similar) and ask it to install the app by following the guide. The part below
+is for the assistant:
+
+  # Assumes the zip is at ~/Downloads/PetCursor-Mac.zip
+  # On disk the app is named 宠物指针.app. Finder shows it as Pet Cursor.
+  cd ~/Downloads && ditto -x -k PetCursor-Mac.zip ./PetCursor-unzipped
+  cp -R ./PetCursor-unzipped/宠物指针/宠物指针.app /Applications/
+  xattr -dr com.apple.quarantine /Applications/宠物指针.app   # removes the download flag, which skips the Open Anyway step
+  open /Applications/宠物指针.app
+
+  Ask the user before running xattr. Leave Launch at Login for the user to
+  tick in the menu bar.
+
+
+4. Uninstall
+------------
+
+1. Menu bar icon > Restore System Pointer (the pointer goes back to the system
+   default). Do this before deleting the app.
+2. If Launch at Login is ticked, untick it.
+3. Choose Quit.
+4. Drag Pet Cursor from Applications to the Trash.
+
+
+5. FAQ
+------
+
+- The pointer didn't change after opening the app: click the menu bar icon and
+  check the first item. If it says Use Pet Pointer, click it.
+- The pet doesn't dance while the pointer is over text: that's by design. It
+  only dances when the pointer is the normal arrow.
+- After waking from sleep the pointer is back to the system default: it
+  switches back by itself within a few seconds. If it doesn't, click the first
+  menu item twice.
+- After switching pets the pointer still shows the old one: move the mouse and
+  it updates.

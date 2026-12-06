@@ -30,9 +30,13 @@ struct Skin {
     var theme: URL { dir.appendingPathComponent("theme.cursor") }
     var idle: URL { dir.appendingPathComponent("idle.plist") }
     var icon: URL { dir.appendingPathComponent("MenuIcon.png") }
+    /// 菜单里显示的名字：内置宠物在英文界面下显示英文名。文件夹名（设置里存的也是它）不变
+    var title: String { builtIn ? L(name, Skins.englishNames[name] ?? name) : name }
 }
 
 enum Skins {
+    static let englishNames = ["橘猫": "Orange Cat", "奶牛猫": "Tuxedo Cat", "边牧": "Border Collie", "阿比": "Beagle"]
+
     static var userDir: URL {
         let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("OrangeCatCursor/Skins", isDirectory: true)
@@ -44,7 +48,7 @@ enum Skins {
         guard let dir, let subs = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return [] }
         return subs.filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent("theme.cursor").path) }
             .map { Skin(name: $0.lastPathComponent, dir: $0, builtIn: builtIn) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }   // 按显示出来的名字排
     }
 
     static func all() -> [Skin] {
@@ -357,7 +361,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         set { UserDefaults.standard.set(newValue, forKey: idleKey) }
     }
     private var item: NSStatusItem!
-    private let appName = "宠物指针"
+    private let appName = L("宠物指针", "Pet Cursor")
     private let enabledKey = "enabled"
     private var enabled: Bool {
         get { UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true }
@@ -383,6 +387,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             } catch { print("error:", error.localizedDescription); exit(1) }
             exit(0)
         }
+        // 自检：--menu 打印菜单文字，--prompt 打印出图提示词；加 -AppleLanguages "(en)" 看英文界面
+        if args.contains("--menu") {
+            func dump(_ menu: NSMenu, _ indent: String) {
+                for it in menu.items where !it.isSeparatorItem {
+                    print(indent + it.title)
+                    if let sub = it.submenu { dump(sub, indent + "  ") }
+                }
+            }
+            let m = NSMenu(); rebuildMenu(into: m); dump(m, ""); exit(0)
+        }
+        if args.contains("--prompt") { print(SkinMaker.prompt); exit(0) }
         if args.contains("--apply") { report(Cursors.apply()); exit(0) }
         if args.contains("--restore") { report(Cursors.restore()); exit(0) }
         // 自检：--idle dance|sleep|normal 直接切到对应待机状态
@@ -454,42 +469,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func rebuildMenu(into m: NSMenu) {
         m.removeAllItems()
-        let toggle = NSMenuItem(title: enabled ? "恢复系统指针" : "使用宠物指针", action: #selector(toggleCursor), keyEquivalent: "")
+        let toggle = NSMenuItem(title: enabled ? L("恢复系统指针", "Restore System Pointer") : L("使用宠物指针", "Use Pet Pointer"),
+                                action: #selector(toggleCursor), keyEquivalent: "")
         toggle.target = self
         m.addItem(toggle)
         // 切换宠物
         let pets = NSMenu()
         let cur = Skins.current()?.name
         for s in Skins.all() {
-            let it = NSMenuItem(title: s.name, action: #selector(pickSkin(_:)), keyEquivalent: "")
+            let it = NSMenuItem(title: s.title, action: #selector(pickSkin(_:)), keyEquivalent: "")
             it.target = self; it.representedObject = s.name
             it.state = s.name == cur ? .on : .off
             if let img = NSImage(contentsOf: s.icon) { img.size = NSSize(width: 16, height: 16); it.image = img }
             pets.addItem(it)
         }
         pets.addItem(.separator())
-        let add = NSMenuItem(title: "添加宠物…", action: #selector(addSkin), keyEquivalent: "")
+        let add = NSMenuItem(title: L("添加宠物…", "Add Pet…"), action: #selector(addSkin), keyEquivalent: "")
         add.target = self; pets.addItem(add)
-        let pr = NSMenuItem(title: "复制出图提示词", action: #selector(copyPrompt), keyEquivalent: "")
+        let pr = NSMenuItem(title: L("复制出图提示词", "Copy Image Prompt"), action: #selector(copyPrompt), keyEquivalent: "")
         pr.target = self; pets.addItem(pr)
-        let open = NSMenuItem(title: "打开宠物文件夹", action: #selector(openSkins), keyEquivalent: "")
+        let open = NSMenuItem(title: L("打开宠物文件夹", "Open Pets Folder"), action: #selector(openSkins), keyEquivalent: "")
         open.target = self; pets.addItem(open)
-        let petsItem = NSMenuItem(title: "切换宠物", action: nil, keyEquivalent: "")
+        let petsItem = NSMenuItem(title: L("切换宠物", "Switch Pet"), action: nil, keyEquivalent: "")
         petsItem.submenu = pets
         m.addItem(petsItem)
         if idleCat.available {
-            let idle = NSMenuItem(title: "鼠标不动时跳舞", action: #selector(toggleIdle), keyEquivalent: "")
+            let idle = NSMenuItem(title: L("鼠标不动时跳舞", "Dance When Idle"), action: #selector(toggleIdle), keyEquivalent: "")
             idle.target = self
             idle.state = idleOn ? .on : .off
             idle.isEnabled = enabled
             m.addItem(idle)
         }
-        let login = NSMenuItem(title: "开机自动启用", action: #selector(toggleLogin), keyEquivalent: "")
+        let login = NSMenuItem(title: L("开机自动启用", "Launch at Login"), action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         m.addItem(login)
         m.addItem(.separator())
-        let quit = NSMenuItem(title: "退出（指针保持不变）", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: L("退出（指针保持不变）", "Quit (Pointer Stays As Is)"), action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         m.addItem(quit)
     }
@@ -517,17 +533,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let p = NSOpenPanel()
         p.canChooseDirectories = true; p.canChooseFiles = true; p.allowsMultipleSelection = false
         p.allowedContentTypes = [.png, .jpeg, .webP, .folder]
-        p.message = "选一张 AI 画好的宠物总图（4 列 5 行），或别人分享的宠物文件夹"
+        p.message = L("选一张 AI 画好的宠物总图（4 列 5 行），或别人分享的宠物文件夹",
+                      "Choose an AI-generated pose sheet (4 columns × 5 rows), or a pet folder someone shared with you")
         guard p.runModal() == .OK, let src = p.url else { return }
         var isDir: ObjCBool = false
         FileManager.default.fileExists(atPath: src.path, isDirectory: &isDir)
         if isDir.boolValue {
             guard FileManager.default.fileExists(atPath: src.appendingPathComponent("theme.cursor").path) else {
-                alert("这个文件夹不是宠物", "宠物文件夹里要有 theme.cursor。要用自己的宠物，请选 AI 画好的那张总图。"); return
+                alert(L("这个文件夹不是宠物", "This folder isn't a pet"),
+                      L("宠物文件夹里要有 theme.cursor。要用自己的宠物，请选 AI 画好的那张总图。",
+                        "A pet folder contains a theme.cursor file. To add your own pet, choose the AI-generated pose sheet instead.")); return
             }
             let dst = Skins.userDir.appendingPathComponent(src.lastPathComponent)
             try? FileManager.default.removeItem(at: dst)
-            do { try FileManager.default.copyItem(at: src, to: dst) } catch { alert("没能添加", error.localizedDescription); return }
+            do { try FileManager.default.copyItem(at: src, to: dst) } catch { alert(L("没能添加", "Couldn't add the pet"), error.localizedDescription); return }
             switchTo(src.lastPathComponent); return
         }
         guard let name = askName(), !name.isEmpty else { return }
@@ -537,7 +556,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async {
                 switch result {
                 case .success: self.switchTo(name)
-                case .failure(let e): self.updateIcon(); self.alert("没能生成宠物", e.localizedDescription)
+                case .failure(let e): self.updateIcon(); self.alert(L("没能生成宠物", "Couldn't create the pet"), e.localizedDescription)
                 }
             }
         }
@@ -545,11 +564,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func askName() -> String? {
         let a = NSAlert()
-        a.messageText = "给这只宠物起个名字"
-        a.informativeText = "会显示在「切换宠物」菜单里。同名会替换掉原来那只。"
-        let f = NSTextField(frame: NSRect(x: 0, y: 0, width: 220, height: 24)); f.placeholderString = "比如：团子"
+        a.messageText = L("给这只宠物起个名字", "Name this pet")
+        a.informativeText = L("会显示在「切换宠物」菜单里。同名会替换掉原来那只。",
+                              "The name appears in the Switch Pet menu. Using an existing name replaces that pet.")
+        let f = NSTextField(frame: NSRect(x: 0, y: 0, width: 220, height: 24)); f.placeholderString = L("比如：团子", "e.g. Mochi")
         a.accessoryView = f
-        a.addButton(withTitle: "生成"); a.addButton(withTitle: "取消")
+        a.addButton(withTitle: L("生成", "Create")); a.addButton(withTitle: L("取消", "Cancel"))
         a.window.initialFirstResponder = f
         return a.runModal() == .alertFirstButtonReturn ? f.stringValue.trimmingCharacters(in: .whitespaces) : nil
     }
@@ -562,12 +582,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func copyPrompt() {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(SkinMaker.prompt, forType: .string)
-        alert("出图提示词已复制", """
+        alert(L("出图提示词已复制", "Image prompt copied"), L("""
         1. 打开 ChatGPT、豆包或 Gemini，上传宠物照片，粘贴提示词。
         2. 把方括号里那句换成你的宠物（品种、毛色、特征），图片比例选 4:5 竖图。
         3. 检查生成的图：20 只是同一只、4 列 5 行排齐、彼此不挨着、纯色背景。不合格就重新生成。
         4. 存下图片，回到这里点「切换宠物 → 添加宠物…」选这张图。
-        """)
+        """, """
+        1. Open ChatGPT or Gemini, upload a photo of your pet and paste the prompt.
+        2. Replace the text in square brackets with your pet (breed, coat color, features) and pick a 4:5 portrait image.
+        3. Check the result: all 20 are the same pet, in a neat 4 × 5 grid, not touching each other, on a plain solid background. If not, generate it again.
+        4. Save the image, then come back here and choose Switch Pet → Add Pet… to pick it.
+        """))
     }
 
     @objc private func openSkins() { NSWorkspace.shared.open(Skins.userDir) }
@@ -599,8 +624,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         } catch {
             let a = NSAlert()
-            a.messageText = "没能设置开机启动"
-            a.informativeText = "可以到 系统设置 > 通用 > 登录项 里手动添加「\(appName)」。\n\(error.localizedDescription)"
+            a.messageText = L("没能设置开机启动", "Couldn't set launch at login")
+            a.informativeText = L("可以到 系统设置 > 通用 > 登录项 里手动添加「\(appName)」。",
+                                  "You can add \(appName) yourself in System Settings > General > Login Items.") + "\n\(error.localizedDescription)"
             a.runModal()
         }
         rebuildMenu()
